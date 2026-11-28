@@ -27,6 +27,8 @@
   const PLAYER_BASE_SPEED = 3.3;
   const PLAYER_SPRINT_SPEED = 5.6;
   const PROFESSOR_BASE_SPEED = 2.05; // Przyjaźniejsza prędkość bazowa
+  const ASSISTANT_BASE_SPEED = 1.78; // Prędkość bazowa Asystenta (Tryb Sesji Poprawkowej)
+  const ASSISTANT_SPAWN_ECTS = 15;   // Próg ECTS aktywujący Asystenta na Patio
   const MAX_STAMINA = 100;
   const STAMINA_DRAIN_RATE = 28;    // zużycie staminy na sekundę sprintu
   const STAMINA_RECOVERY_RATE = 20; // szybsza regeneracja staminy
@@ -34,14 +36,26 @@
   const GEMINI_FREEZE_DURATION = 3.5; // 3.5 sekundy paraliżu profesora
   const ARTILLERY_STUN_DURATION = 4.5; // 4.5 sekundy ogłuszenia po trafieniu artylerią
   const INITIAL_ARTILLERY_CHARGES = 3;
+  const STORAGE_KEY_RECORDS = 'kozminski_escape_records_v1';
 
-  // Kwestie wypowiadane przez profesora
+  // Kwestie wypowiadane przez profesora (5 bazowych + 4 kierunkowe z Wyzwania 1)
   const PROFESSOR_QUOTES = [
     '„A gdzie przypis harwardzki?!”',
     '„Ten bilans się nie zamyka!”',
     '„Widzę Pana we wrześniu!”',
     '„USOS właśnie zamknął protokół!”',
-    '„Czy ten esej pisał Pan, czy ChatGPT?!”'
+    '„Czy ten esej pisał Pan, czy ChatGPT?!”',
+    '„A gdzie dyskontowanie przepływów w modelu DCF?!”',
+    '„Kto uruchomił DELETE bez WHERE na bazie SQL?!”',
+    '„Ten model AI ma większy overfitting niż Pana notatki!”',
+    '„Audyt podatkowy właśnie wykrył manko w tym arkuszu!”'
+  ];
+
+  // Kwestie Asystenta (Tryb Sesji Poprawkowej)
+  const ASSISTANT_QUOTES = [
+    '„Mam świeży arkusz poprawkowy prosto z dziekanatu!”',
+    '„Proszę nie biegać po Patio — termin zerowy już minął!”',
+    '„Sprawdźmy teraz zapytania SQL z drugiej grupy!”'
   ];
 
   // Kwestie po uderzeniu artylerią
@@ -61,12 +75,12 @@
     { id: 'lab', name: 'Lab Komputerowy', x: 520, y: 340, w: 260, h: 180, color: '#081d38', label: 'LAB KOMPUTEROWY' }
   ];
 
-  // Cztery bezpieczne bazy artyleryjskie (punkty odrzucenia wykładowcy)
+  // Cztery bezpieczne bazy artyleryjskie (otwarte punkty bez kolizji ze ścianami i meblami)
   const ARTILLERY_OUTPOSTS = [
-    { x: 90, y: 70, name: 'Auli A' },
-    { x: 700, y: 70, name: 'Dziekanatu' },
-    { x: 90, y: 460, name: 'Biblioteki' },
-    { x: 700, y: 460, name: 'Labu Komputerowego' }
+    { x: 232, y: 64, name: 'Auli A' },
+    { x: 562, y: 64, name: 'Dziekanatu' },
+    { x: 236, y: 480, name: 'Biblioteki' },
+    { x: 558, y: 480, name: 'Labu Komputerowego' }
   ];
 
   // Ściany budynku kampusu (zostawiają szerokie wejścia/korytarze)
@@ -150,12 +164,16 @@
   const btnRestartGame = document.getElementById('btn-restart-game');
   const btnPlayAgain = document.getElementById('btn-play-again');
 
-  // Statystyki
+  // Statystyki i Tabela Rekordów (localStorage)
   const failEctsCount = document.getElementById('fail-ects-count');
   const failSurvivalTime = document.getElementById('fail-survival-time');
   const failLocationName = document.getElementById('fail-location-name');
   const winTimeCount = document.getElementById('win-time-count');
+  const winBestTime = document.getElementById('win-best-time');
   const winCoffeeCount = document.getElementById('win-coffee-count');
+  const winRecordBadge = document.getElementById('win-record-badge');
+  const bestTimeDisplay = document.getElementById('best-time-display');
+  const leaderboardList = document.getElementById('leaderboard-list');
 
   // Kontrolki dotykowe
   const touchUp = document.getElementById('touch-up');
@@ -204,10 +222,10 @@
     walkCycle: 0
   };
 
-  // Przeciwnik (Wykładowca / Egzaminator)
+  // Przeciwnik 1 (Wykładowca / Egzaminator)
   const professor = {
-    x: 90,
-    y: 70,
+    x: 232,
+    y: 64,
     radius: 16,
     speed: PROFESSOR_BASE_SPEED,
     freezeTimer: 0,
@@ -216,7 +234,102 @@
     quoteIndex: 0
   };
 
+  // Przeciwnik 2 (Asystent z arkuszem poprawkowym — pojawia się na Patio przy 15 ECTS)
+  const assistant = {
+    active: false,
+    x: 400,
+    y: 270,
+    radius: 15,
+    speed: ASSISTANT_BASE_SPEED,
+    freezeTimer: 0,
+    direction: 'down',
+    walkCycle: 0
+  };
+
   let items = [];
+
+  // =========================================================================
+  // 3B. TABELA REKORDÓW W LOCALSTORAGE (WYZWANIE 3)
+  // =========================================================================
+  function loadRecords() {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY_RECORDS);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed
+        .filter((r) => r && typeof r.timeMs === 'number' && Number.isFinite(r.timeMs) && r.timeMs > 0)
+        .sort((a, b) => a.timeMs - b.timeMs)
+        .slice(0, 3);
+    } catch {
+      return [];
+    }
+  }
+
+  function saveRecord(timeMs, coffees) {
+    const existing = loadRecords();
+    const prevBest = existing.length > 0 ? existing[0].timeMs : null;
+    const isNewBest = prevBest === null || timeMs < prevBest;
+
+    const now = new Date();
+    const dateLabel = `${String(now.getDate()).padStart(2, '0')}.${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const updated = [...existing, { timeMs, coffees, date: dateLabel }]
+      .sort((a, b) => a.timeMs - b.timeMs)
+      .slice(0, 3);
+
+    try {
+      window.localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(updated));
+    } catch {
+      // Ignoruj brak dostępu do localStorage (np. tryb prywatny)
+    }
+
+    renderLeaderboardUI(updated);
+    return {
+      isNewBest,
+      bestTimeMs: updated.length > 0 ? updated[0].timeMs : timeMs
+    };
+  }
+
+  function renderLeaderboardUI(recordsOverride = null) {
+    const records = recordsOverride || loadRecords();
+
+    if (bestTimeDisplay) {
+      bestTimeDisplay.textContent = records.length > 0
+        ? formatTime(records[0].timeMs)
+        : 'Brak rekordu';
+    }
+
+    if (!leaderboardList) return;
+    leaderboardList.textContent = '';
+
+    if (records.length === 0) {
+      leaderboardList.classList.add('leaderboard-list--empty');
+      return;
+    }
+
+    leaderboardList.classList.remove('leaderboard-list--empty');
+    records.forEach((rec, idx) => {
+      const li = document.createElement('li');
+      li.className = idx === 0 ? 'leaderboard-entry leaderboard-entry--top' : 'leaderboard-entry';
+
+      const rank = document.createElement('span');
+      rank.className = 'leaderboard-rank';
+      rank.textContent = `#${idx + 1}`;
+
+      const time = document.createElement('span');
+      time.className = 'leaderboard-time';
+      time.textContent = formatTime(rec.timeMs);
+
+      const meta = document.createElement('span');
+      meta.className = 'leaderboard-meta';
+      meta.textContent = `☕${rec.coffees ?? 0}`;
+
+      li.appendChild(rank);
+      li.appendChild(time);
+      li.appendChild(meta);
+      leaderboardList.appendChild(li);
+    });
+  }
 
   // =========================================================================
   // 4. BEZPIECZNE WYWOŁYWANIE DŹWIĘKÓW (SoundSystem)
@@ -301,6 +414,143 @@
   }
 
   // =========================================================================
+  // 6B. NAWIGACJA PO SIATCE (BFS FLOW-FIELD) — BRAK ZACINANIA SIĘ W ROGACH
+  // =========================================================================
+  const NAV_CELL = 16;
+  const NAV_COLS = Math.floor(CANVAS_WIDTH / NAV_CELL);
+  const NAV_ROWS = Math.floor(CANVAS_HEIGHT / NAV_CELL);
+  const navWalkable = new Uint8Array(NAV_COLS * NAV_ROWS);
+  const navDist = new Int16Array(NAV_COLS * NAV_ROWS);
+  const navQueue = new Int16Array(NAV_COLS * NAV_ROWS);
+  let lastFlowTargetCell = -1;
+
+  function buildNavGrid() {
+    for (let r = 0; r < NAV_ROWS; r++) {
+      const cy = r * NAV_CELL + NAV_CELL / 2;
+      for (let c = 0; c < NAV_COLS; c++) {
+        const cx = c * NAV_CELL + NAV_CELL / 2;
+        navWalkable[r * NAV_COLS + c] = isCollidingWithWalls(cx, cy, 16) ? 0 : 1;
+      }
+    }
+  }
+
+  function findNearestWalkableCell(x, y) {
+    const startC = Math.max(0, Math.min(NAV_COLS - 1, Math.floor(x / NAV_CELL)));
+    const startR = Math.max(0, Math.min(NAV_ROWS - 1, Math.floor(y / NAV_CELL)));
+    const startIdx = startR * NAV_COLS + startC;
+    if (navWalkable[startIdx]) return startIdx;
+
+    for (let rad = 1; rad <= 6; rad++) {
+      for (let dr = -rad; dr <= rad; dr++) {
+        for (let dc = -rad; dc <= rad; dc++) {
+          const r = startR + dr;
+          const c = startC + dc;
+          if (r >= 0 && r < NAV_ROWS && c >= 0 && c < NAV_COLS) {
+            const idx = r * NAV_COLS + c;
+            if (navWalkable[idx]) return idx;
+          }
+        }
+      }
+    }
+    return startIdx;
+  }
+
+  function updateFlowField(targetX, targetY) {
+    const targetIdx = findNearestWalkableCell(targetX, targetY);
+    if (targetIdx === lastFlowTargetCell) return;
+    lastFlowTargetCell = targetIdx;
+
+    navDist.fill(-1);
+    let head = 0;
+    let tail = 0;
+    navDist[targetIdx] = 0;
+    navQueue[tail++] = targetIdx;
+
+    const dirs = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1]
+    ];
+
+    while (head < tail) {
+      const curr = navQueue[head++];
+      const currR = Math.floor(curr / NAV_COLS);
+      const currC = curr % NAV_COLS;
+      const nextD = navDist[curr] + 1;
+
+      for (let i = 0; i < 4; i++) {
+        const nr = currR + dirs[i][1];
+        const nc = currC + dirs[i][0];
+        if (nr >= 0 && nr < NAV_ROWS && nc >= 0 && nc < NAV_COLS) {
+          const nIdx = nr * NAV_COLS + nc;
+          if (navWalkable[nIdx] && navDist[nIdx] === -1) {
+            navDist[nIdx] = nextD;
+            navQueue[tail++] = nIdx;
+          }
+        }
+      }
+    }
+  }
+
+  function hasClearLineOfSight(x1, y1, x2, y2, radius) {
+    const dist = Math.hypot(x2 - x1, y2 - y1);
+    const steps = Math.ceil(dist / 10);
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      if (isCollidingWithWalls(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, radius)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function getNextWaypoint(examiner) {
+    const startIdx = findNearestWalkableCell(examiner.x, examiner.y);
+    const startR = Math.floor(startIdx / NAV_COLS);
+    const startC = startIdx % NAV_COLS;
+    let bestIdx = startIdx;
+    let bestD = navDist[startIdx] === -1 ? 9999 : navDist[startIdx];
+
+    const neighbors = [
+      [1, 0], [-1, 0], [0, 1], [0, -1],
+      [1, 1], [1, -1], [-1, 1], [-1, -1]
+    ];
+
+    for (let i = 0; i < neighbors.length; i++) {
+      const dc = neighbors[i][0];
+      const dr = neighbors[i][1];
+      const nr = startR + dr;
+      const nc = startC + dc;
+      if (nr < 0 || nr >= NAV_ROWS || nc < 0 || nc >= NAV_COLS) continue;
+
+      const nIdx = nr * NAV_COLS + nc;
+      if (!navWalkable[nIdx] || navDist[nIdx] === -1) continue;
+
+      // Nie ścinaj narożników po przekątnej, jeśli którakolwiek sąsiednia kratka to ściana
+      if (dc !== 0 && dr !== 0) {
+        if (!navWalkable[startR * NAV_COLS + nc] || !navWalkable[nr * NAV_COLS + startC]) {
+          continue;
+        }
+      }
+
+      if (navDist[nIdx] < bestD) {
+        bestD = navDist[nIdx];
+        bestIdx = nIdx;
+      }
+    }
+
+    const targetR = Math.floor(bestIdx / NAV_COLS);
+    const targetC = bestIdx % NAV_COLS;
+    return {
+      x: targetC * NAV_CELL + NAV_CELL / 2,
+      y: targetR * NAV_CELL + NAV_CELL / 2
+    };
+  }
+
+  buildNavGrid();
+
+  // =========================================================================
   // 7. SYSTEM ARTYLERII DZIEKAŃSKIEJ (RATUNEK PRZED WYKŁADOWCĄ)
   // =========================================================================
   function fireArtillery() {
@@ -320,41 +570,80 @@
     // 1. Dźwięk artylerii (świst + eksplozja)
     playSound('artillery');
 
-    // 2. Pozycja wybuchu na starym miejscu profesora
-    const oldProfX = professor.x;
-    const oldProfY = professor.y;
-
-    // Stwórz cząsteczki eksplozji na starym miejscu
-    createBlastEffect(oldProfX, oldProfY);
-
-    // 3. Znajdź najdalszą bazę kampusu od studenta (żeby dać mu maksimum przestrzeni)
-    let maxDistance = -1;
-    let targetOutpost = ARTILLERY_OUTPOSTS[0];
-
-    for (let i = 0; i < ARTILLERY_OUTPOSTS.length; i++) {
-      const outpost = ARTILLERY_OUTPOSTS[i];
-      const d = Math.hypot(outpost.x - player.x, outpost.y - player.y);
-      if (d > maxDistance) {
-        maxDistance = d;
-        targetOutpost = outpost;
-      }
+    // 2. Pozycja wybuchu na starym miejscu profesora (i Asystenta jeśli aktywny)
+    createBlastEffect(professor.x, professor.y);
+    if (assistant.active) {
+      createBlastEffect(assistant.x, assistant.y, '#a855f7');
     }
 
-    // 4. Teleportacja i uziemienie profesora
+    // 3. Posortuj bazy kampusu od najdalszej od studenta (maksimum przestrzeni)
+    const sortedOutposts = [...ARTILLERY_OUTPOSTS].sort((a, b) => {
+      const da = Math.hypot(a.x - player.x, a.y - player.y);
+      const db = Math.hypot(b.x - player.x, b.y - player.y);
+      return db - da;
+    });
+    const targetOutpost = sortedOutposts[0];
+    const secondaryOutpost = sortedOutposts[1] || sortedOutposts[0];
+
+    // 4. Teleportacja i uziemienie profesora (oraz Asystenta w trybie poprawkowym)
     professor.x = targetOutpost.x;
     professor.y = targetOutpost.y;
-    professor.freezeTimer = ARTILLERY_STUN_DURATION; // Uziemiony na 4.5 sekundy!
-
-    // Cząsteczki upadku na nowe miejsce
+    professor.freezeTimer = ARTILLERY_STUN_DURATION;
     createBlastEffect(professor.x, professor.y, '#f59e0b');
+
+    if (assistant.active) {
+      assistant.x = secondaryOutpost.x;
+      assistant.y = secondaryOutpost.y;
+      assistant.freezeTimer = ARTILLERY_STUN_DURATION;
+      createBlastEffect(assistant.x, assistant.y, '#a855f7');
+    }
 
     // 5. Komiksowy krzyk profesora
     const randomQuote = ARTILLERY_QUOTES[Math.floor(Math.random() * ARTILLERY_QUOTES.length)];
     triggerProfessorQuote(randomQuote);
 
     // 6. Baner informacyjny na ekranie
-    screenBannerText = `🎯 SALWA ARTYLERII! Wykładowca odrzucony do ${targetOutpost.name}!`;
+    screenBannerText = assistant.active
+      ? `🎯 SALWA ARTYLERII! Egzaminator i Asystent odrzuceni!`
+      : `🎯 SALWA ARTYLERII! Wykładowca odrzucony do ${targetOutpost.name}!`;
     screenBannerTimer = 3.2;
+  }
+
+  // Pojawienie się Asystenta na Patio ALK przy 15 ECTS (Wyzwanie 2)
+  function spawnAssistantOnPatio() {
+    if (assistant.active) return;
+
+    // Bezpieczne punkty wejścia na alejkach Patio ALK (z dala od drzewek)
+    const patioCandidates = [
+      { x: 400, y: 270 },
+      { x: 400, y: 196 },
+      { x: 400, y: 344 },
+      { x: 286, y: 270 },
+      { x: 514, y: 270 }
+    ];
+
+    let bestSpot = patioCandidates[0];
+    let bestDist = -1;
+    for (let i = 0; i < patioCandidates.length; i++) {
+      const spot = patioCandidates[i];
+      const d = Math.hypot(spot.x - player.x, spot.y - player.y);
+      if (d > bestDist && !isCollidingWithWalls(spot.x, spot.y, assistant.radius)) {
+        bestDist = d;
+        bestSpot = spot;
+      }
+    }
+
+    assistant.active = true;
+    assistant.x = bestSpot.x;
+    assistant.y = bestSpot.y;
+    assistant.freezeTimer = 0.85; // Krótki moment wejścia na scenę
+    assistant.walkCycle = 0;
+
+    createBlastEffect(assistant.x, assistant.y, '#a855f7');
+    playSound('freeze');
+    triggerProfessorQuote('„Tryb Sesji Poprawkowej! Asystent wchodzi na Patio z arkuszem poprawkowym!”');
+    screenBannerText = '⚠️ SESJA POPRAWKOWA (15 ECTS)! Asystent pojawił się na Patio ALK!';
+    screenBannerTimer = 4.0;
   }
 
   function createBlastEffect(x, y, tintColor = '#ef4444') {
@@ -520,10 +809,17 @@
     player.hasShield = false;
     player.coffeeTimer = 0;
 
-    professor.x = 90;
-    professor.y = 70;
+    professor.x = 232;
+    professor.y = 64;
     professor.freezeTimer = 0;
     professor.quoteIndex = 0;
+    lastFlowTargetCell = -1;
+
+    assistant.active = false;
+    assistant.x = 400;
+    assistant.y = 270;
+    assistant.freezeTimer = 0;
+    assistant.walkCycle = 0;
 
     startTime = Date.now();
     elapsedTime = 0;
@@ -562,8 +858,16 @@
     gameState = 'VICTORY';
     playSound('win');
 
+    const { isNewBest, bestTimeMs } = saveRecord(elapsedTime, coffeesCollected);
+
     winTimeCount.textContent = formatTime(elapsedTime);
+    if (winBestTime) {
+      winBestTime.textContent = formatTime(bestTimeMs);
+    }
     winCoffeeCount.textContent = coffeesCollected;
+    if (winRecordBadge) {
+      winRecordBadge.classList.toggle('record-badge--hidden', !isNewBest);
+    }
 
     modalVictory.classList.remove('modal-hidden');
     modalVictory.classList.add('modal-active');
@@ -646,49 +950,88 @@
 
     updateCampusZone();
 
-    // B. Przeciwnik (Wykładowca)
-    if (professor.freezeTimer > 0) {
-      professor.freezeTimer -= delta;
-      // Podczas ogłuszenia/zamrożenia nie rusza się
-    } else {
-      const dx = player.x - professor.x;
-      const dy = player.y - professor.y;
-      const angle = Math.atan2(dy, dx);
+    // B. Przeciwnicy (Wykładowca + Asystent w trybie sesji poprawkowej)
+    updateFlowField(player.x, player.y);
 
-      // Skalowanie prędkości z ECTS
-      const ectsSpeedBonus = (ects / TARGET_ECTS) * 1.35;
-      const currentProfSpeed = PROFESSOR_BASE_SPEED + ectsSpeedBonus;
-
-      let pvx = Math.cos(angle) * currentProfSpeed;
-      let pvy = Math.sin(angle) * currentProfSpeed;
-
-      professor.walkCycle += delta * 8;
-      if (Math.abs(pvx) > Math.abs(pvy)) {
-        professor.direction = pvx > 0 ? 'right' : 'left';
-      } else {
-        professor.direction = pvy > 0 ? 'down' : 'up';
+    const updateExaminer = (examiner, currentSpeed, otherExaminer = null) => {
+      if (examiner.freezeTimer > 0) {
+        examiner.freezeTimer -= delta;
+        return;
       }
 
-      const nextProfX = professor.x + pvx;
-      const nextProfY = professor.y + pvy;
-
-      let moved = false;
-      if (!isCollidingWithWalls(nextProfX, professor.y, professor.radius)) {
-        professor.x = nextProfX;
-        moved = true;
-      }
-      if (!isCollidingWithWalls(professor.x, nextProfY, professor.radius)) {
-        professor.y = nextProfY;
-        moved = true;
+      // Zabezpieczenie anty-blokadowe: jeśli postać weszła w ścianę/mebel, cofnij ją na najbliższe wolne pole
+      if (isCollidingWithWalls(examiner.x, examiner.y, examiner.radius)) {
+        const safeIdx = findNearestWalkableCell(examiner.x, examiner.y);
+        examiner.x = (safeIdx % NAV_COLS) * NAV_CELL + NAV_CELL / 2;
+        examiner.y = Math.floor(safeIdx / NAV_COLS) * NAV_CELL + NAV_CELL / 2;
       }
 
-      if (!moved) {
-        if (!isCollidingWithWalls(professor.x + (Math.random() - 0.5) * 4, professor.y + 3, professor.radius)) {
-          professor.y += 2;
-        } else {
-          professor.x += 2;
+      // Wybór celu: bezpośredni pościg gdy widać gracza z bliska, inaczej najkrótsza trasa BFS wokół ścian
+      const directDist = Math.hypot(player.x - examiner.x, player.y - examiner.y);
+      let targetX = player.x;
+      let targetY = player.y;
+      if (directDist > 130 || !hasClearLineOfSight(examiner.x, examiner.y, player.x, player.y, examiner.radius)) {
+        const wp = getNextWaypoint(examiner);
+        targetX = wp.x;
+        targetY = wp.y;
+      }
+
+      let dx = targetX - examiner.x;
+      let dy = targetY - examiner.y;
+
+      // Lekkie rozdzielenie, by wykładowcy nie nachodzili idealnie na siebie
+      if (otherExaminer) {
+        const sepX = examiner.x - otherExaminer.x;
+        const sepY = examiner.y - otherExaminer.y;
+        const sepDist = Math.hypot(sepX, sepY);
+        if (sepDist > 0 && sepDist < 38) {
+          dx += (sepX / sepDist) * 18;
+          dy += (sepY / sepDist) * 18;
         }
       }
+
+      const angle = Math.atan2(dy, dx);
+      const pvx = Math.cos(angle) * currentSpeed;
+      const pvy = Math.sin(angle) * currentSpeed;
+
+      examiner.walkCycle += delta * 8;
+      if (Math.abs(pvx) > Math.abs(pvy)) {
+        examiner.direction = pvx > 0 ? 'right' : 'left';
+      } else {
+        examiner.direction = pvy > 0 ? 'down' : 'up';
+      }
+
+      const nextX = examiner.x + pvx;
+      const nextY = examiner.y + pvy;
+
+      let moved = false;
+      if (!isCollidingWithWalls(nextX, examiner.y, examiner.radius)) {
+        examiner.x = nextX;
+        moved = true;
+      }
+      if (!isCollidingWithWalls(examiner.x, nextY, examiner.radius)) {
+        examiner.y = nextY;
+        moved = true;
+      }
+
+      // Awaryjne przesunięcie w stronę środka najbliższej wolnej kratki (gwarancja braku zacięcia)
+      if (!moved) {
+        const wp = getNextWaypoint(examiner);
+        const wAngle = Math.atan2(wp.y - examiner.y, wp.x - examiner.x);
+        const fx = examiner.x + Math.cos(wAngle) * currentSpeed;
+        const fy = examiner.y + Math.sin(wAngle) * currentSpeed;
+        if (!isCollidingWithWalls(fx, examiner.y, examiner.radius)) examiner.x = fx;
+        if (!isCollidingWithWalls(examiner.x, fy, examiner.radius)) examiner.y = fy;
+      }
+    };
+
+    const ectsSpeedBonus = (ects / TARGET_ECTS) * 1.35;
+    updateExaminer(professor, PROFESSOR_BASE_SPEED + ectsSpeedBonus, assistant.active ? assistant : null);
+
+    if (assistant.active) {
+      const retakeRatio = Math.max(0, (ects - ASSISTANT_SPAWN_ECTS) / (TARGET_ECTS - ASSISTANT_SPAWN_ECTS));
+      const assistantSpeed = ASSISTANT_BASE_SPEED + retakeRatio * 0.9;
+      updateExaminer(assistant, assistantSpeed, professor);
     }
 
     // C. Przedmioty
@@ -709,6 +1052,11 @@
             screenBannerTimer = 3.0;
           }
 
+          // Wyzwanie 2: Tryb Sesji Poprawkowej przy 15 ECTS (Asystent na Patio!)
+          if (ects >= ASSISTANT_SPAWN_ECTS && !assistant.active) {
+            spawnAssistantOnPatio();
+          }
+
           if (ects >= TARGET_ECTS) {
             triggerVictory();
             return;
@@ -724,6 +1072,9 @@
           triggerProfessorQuote('„Kawa z Patio?! To nie obniży progu zaliczenia!”');
         } else if (item.type === 'gemini') {
           professor.freezeTimer = GEMINI_FREEZE_DURATION;
+          if (assistant.active) {
+            assistant.freezeTimer = GEMINI_FREEZE_DURATION;
+          }
           playSound('freeze');
           triggerProfessorQuote('„Czy ten esej pisał Pan, czy ChatGPT?!”');
         } else if (item.type === 'shield') {
@@ -735,20 +1086,37 @@
       }
     }
 
-    // D. Kolizja z profesorem
-    const distToProf = Math.hypot(player.x - professor.x, player.y - professor.y);
-    if (distToProf < player.radius + professor.radius) {
-      if (player.hasShield) {
-        player.hasShield = false;
-        playSound('shield');
-        triggerProfessorQuote('„Legitymacja podstemplowana, ale widzę Pana we wrześniu!”');
+    // D. Kolizja z wykładowcami (Egzaminator i Asystent)
+    const activeExaminers = assistant.active ? [professor, assistant] : [professor];
+    for (let i = 0; i < activeExaminers.length; i++) {
+      const enemy = activeExaminers[i];
+      const distToEnemy = Math.hypot(player.x - enemy.x, player.y - enemy.y);
+      if (distToEnemy < player.radius + enemy.radius) {
+        if (player.hasShield) {
+          player.hasShield = false;
+          playSound('shield');
+          if (enemy === assistant) {
+            const q = ASSISTANT_QUOTES[Math.floor(Math.random() * ASSISTANT_QUOTES.length)];
+            triggerProfessorQuote(q);
+          } else {
+            triggerProfessorQuote('„Legitymacja podstemplowana, ale widzę Pana we wrześniu!”');
+          }
 
-        const pushAngle = Math.atan2(professor.y - player.y, professor.x - player.x);
-        professor.x += Math.cos(pushAngle) * 90;
-        professor.y += Math.sin(pushAngle) * 90;
-      } else {
-        triggerGameOver();
-        return;
+          const pushAngle = Math.atan2(enemy.y - player.y, enemy.x - player.x);
+          for (let step = 90; step >= 20; step -= 14) {
+            const tx = Math.max(30, Math.min(CANVAS_WIDTH - 30, enemy.x + Math.cos(pushAngle) * step));
+            const ty = Math.max(30, Math.min(CANVAS_HEIGHT - 30, enemy.y + Math.sin(pushAngle) * step));
+            if (!isCollidingWithWalls(tx, ty, enemy.radius)) {
+              enemy.x = tx;
+              enemy.y = ty;
+              break;
+            }
+          }
+          enemy.freezeTimer = Math.max(enemy.freezeTimer, 1.0);
+        } else {
+          triggerGameOver();
+          return;
+        }
       }
     }
 
@@ -921,6 +1289,9 @@
 
     // Postacie
     drawProfessor(professor.x, professor.y, professor.direction, professor.walkCycle, professor.freezeTimer > 0);
+    if (assistant.active) {
+      drawAssistant(assistant.x, assistant.y, assistant.direction, assistant.walkCycle, assistant.freezeTimer > 0);
+    }
     drawStudent(player.x, player.y, player.direction, player.walkCycle, player.hasShield, player.coffeeTimer > 0);
 
     // Rysowanie efektów wybuchu artylerii
@@ -1122,6 +1493,93 @@
     ctx.restore();
   }
 
+  // Asystent z arkuszem poprawkowym (Wyzwanie 2: Tryb Sesji Poprawkowej)
+  function drawAssistant(x, y, dir, cycle, isFrozen) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    if (isFrozen) {
+      ctx.strokeStyle = '#a855f7';
+      ctx.lineWidth = 3;
+      ctx.shadowColor = '#9333ea';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      const starPhase = Date.now() * 0.008;
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('💫', Math.cos(starPhase) * 16, -25 + Math.sin(starPhase) * 5);
+      ctx.fillText('💫', Math.cos(starPhase + Math.PI) * 16, -25 + Math.sin(starPhase + Math.PI) * 5);
+    }
+
+    // Etykieta nad głową
+    ctx.fillStyle = '#e9d5ff';
+    ctx.font = 'bold 8px "Chakra Petch", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('ASYSTENT', 0, -24);
+
+    // Cień
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+    ctx.beginPath();
+    ctx.ellipse(0, 14, 12, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Nogi
+    const leg = isFrozen ? 0 : Math.sin(cycle) * 5;
+    ctx.fillStyle = '#1e1b4b';
+    ctx.fillRect(-7, 8 + leg, 5, 8);
+    ctx.fillRect(2, 8 - leg, 5, 8);
+
+    // Marynarka (purpurowo-granatowa, odróżniająca od Egzaminatora)
+    ctx.fillStyle = '#581c87';
+    ctx.beginPath();
+    ctx.roundRect(-10, -7, 20, 18, 4);
+    ctx.fill();
+
+    // Złoty krawat
+    ctx.fillStyle = '#f2a900';
+    ctx.beginPath();
+    ctx.moveTo(-2, -5);
+    ctx.lineTo(2, -5);
+    ctx.lineTo(0, 4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Arkusz poprawkowy w dłoni
+    ctx.fillStyle = '#fef2f2';
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(9, -3, 10, 13);
+    ctx.strokeRect(9, -3, 10, 13);
+    ctx.fillStyle = '#dc2626';
+    ctx.font = 'bold 5px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('POPR', 14, 5);
+
+    // Głowa i ciemne włosy
+    ctx.fillStyle = '#fed7aa';
+    ctx.beginPath();
+    ctx.arc(0, -11, 8.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#1f2937';
+    ctx.beginPath();
+    ctx.arc(0, -14, 8.5, Math.PI * 0.9, Math.PI * 2.1);
+    ctx.fill();
+
+    // Okulary
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-5, -12, 3.5, 2.5);
+    ctx.fillRect(1.5, -12, 3.5, 2.5);
+    ctx.fillRect(-1.5, -11, 3, 1);
+
+    ctx.restore();
+  }
+
   // =========================================================================
   // 12. PĘTLA GRY
   // =========================================================================
@@ -1142,6 +1600,13 @@
   function setupControls() {
     window.addEventListener('keydown', (e) => {
       initAudioOnUserGesture();
+
+      if (
+        gameState === 'PLAYING' &&
+        (e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'Space')
+      ) {
+        e.preventDefault();
+      }
 
       if (e.code === 'KeyW' || e.code === 'ArrowUp') input.up = true;
       if (e.code === 'KeyS' || e.code === 'ArrowDown') input.down = true;
@@ -1267,6 +1732,7 @@
     initCampusItems();
     updateHUD();
     updateArtilleryUI();
+    renderLeaderboardUI();
     requestAnimationFrame(gameLoop);
   });
 })();

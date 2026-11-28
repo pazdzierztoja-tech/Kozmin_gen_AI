@@ -15,17 +15,18 @@ Wcielasz się w studenta podczas gorącej sesji egzaminacyjnej. Twoim zadaniem j
    - **Patio ALK 🌿** (strefa centralna)
    - **Biblioteka**
    - **Lab Komputerowy**
-3. **Egzaminator**: Śledzi gracza po całym kampusie, przyspiesza wraz z liczbą zebranych ECTS i rzuca akademickie komentarze w komiksowych dymkach. Kontakt bez aktywnej tarczy kończy rozgrywkę ekranem porażki (**„Kampania Wrześniowa” – Ocena 2.0**).
-4. **Sprint i Stamina**: Możesz przyspieszyć kosztem paska staminy, który automatycznie regeneruje się po puszczeniu sprintu.
-5. **Przedmioty i Power-upy**:
+3. **Egzaminator i Tryb Sesji Poprawkowej**: Egzaminator śledzi gracza po całym kampusie, przyspiesza wraz z liczbą zebranych ECTS i rzuca akademickie komentarze w komiksowych dymkach (w tym cytaty kierunkowe o DCF, SQL, modelach AI i audycie). Po zdobyciu **15 ECTS** na Patio ALK wchodzi drugi wykładowca — **Asystent z arkuszem poprawkowym**. Kontakt bez aktywnej tarczy kończy rozgrywkę ekranem porażki (**„Kampania Wrześniowa” – Ocena 2.0**).
+4. **Tabela Rekordów (`localStorage`)**: Najlepszy czas ukończenia sesji (TOP 3) zapisuje się lokalnie w pamięci przeglądarki i jest widoczny bezpośrednio w menu startowym oraz na ekranie zwycięstwa.
+5. **Sprint i Stamina**: Możesz przyspieszyć kosztem paska staminy, który automatycznie regeneruje się po puszczeniu sprintu.
+6. **Przedmioty i Power-upy**:
    | Ikona | Przedmiot | Działanie |
    | :---: | :--- | :--- |
    | 📜 | **Punkty ECTS** | Zwiększa licznik ECTS (cel: 30 pkt = wygrana). |
    | ☕ | **Kawa z Patio ALK** | Odnawia staminę i daje **5 s** turbo-prędkości. |
-   | 💻 | **Gemini AI** | Paraliżuje Egzaminatora (cyber-freeze) na **3,5 s**. |
-   | 🪪 | **Legitymacja ALK (Tarcza)** | Absorbuje jedno trafienie Egzaminatora. |
-   | 🎯 | **Artyleria Dziekańska** | **3 ładunki** na start — odrzuca Egzaminatora do najdalszej sali i ogłusza go na **4,5 s**. |
-6. **Syntezator Audio 8-bit**: Wszystkie efekty dźwiękowe (`ects`, `coffee`, `shield`, `freeze`, `hit`, `win`, `artillery`) są generowane na żywo przez przeglądarkowe **Web Audio API** — bez żadnych zewnętrznych plików `.mp3` ani `.wav`.
+   | 💻 | **Gemini AI** | Paraliżuje Egzaminatora i Asystenta (cyber-freeze) na **3,5 s**. |
+   | 🪪 | **Legitymacja ALK (Tarcza)** | Absorbuje jedno trafienie wykładowcy. |
+   | 🎯 | **Artyleria Dziekańska** | **3 ładunki** na start — odrzuca Egzaminatora (i Asystenta) do najdalszych sal i ogłusza na **4,5 s**. |
+7. **Syntezator Audio 8-bit**: Wszystkie efekty dźwiękowe (`ects`, `coffee`, `shield`, `freeze`, `hit`, `win`, `artillery`) są generowane na żywo przez przeglądarkowe **Web Audio API** — bez żadnych zewnętrznych plików `.mp3` ani `.wav`.
 
 ---
 

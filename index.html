@@ -129,6 +129,15 @@
                 </p>
               </div>
 
+              <!-- Tabela Rekordów (localStorage) -->
+              <div id="start-leaderboard" class="leaderboard-box" aria-label="Tabela rekordów">
+                <div class="leaderboard-header">
+                  <span class="leaderboard-title">🏆 NAJLEPSZY CZAS SESJI</span>
+                  <span id="best-time-display" class="leaderboard-best">Brak rekordu</span>
+                </div>
+                <ol id="leaderboard-list" class="leaderboard-list leaderboard-list--empty"></ol>
+              </div>
+
               <!-- Legenda gry -->
               <div class="legend-section">
                 <h2 class="legend-heading">LEGENDA I ZASADY</h2>
@@ -171,8 +180,8 @@
                   <div class="legend-item">
                     <span class="legend-icon">👨‍🏫</span>
                     <div class="legend-desc">
-                      <strong>Egzaminator:</strong>
-                      <span>Unikaj go za wszelką cenę – kontakt oznacza komisyjny wrzesień!</span>
+                      <strong>Egzaminator &amp; Asystent:</strong>
+                      <span>Unikaj ich! Przy <strong>15 ECTS</strong> na Patio wchodzi Asystent z arkuszem poprawkowym!</span>
                     </div>
                   </div>
                   <div class="legend-item legend-item--artillery">
@@ -242,6 +251,7 @@
           <section id="modal-victory" class="game-modal modal-hidden" aria-labelledby="victory-title">
             <div class="modal-card modal-card--victory">
               <div class="victory-laurel">🎓</div>
+              <div id="win-record-badge" class="record-badge record-badge--hidden">🏆 NOWY REKORD KAMPUSU!</div>
               <h2 id="victory-title" class="modal-title modal-title--success">ZALICZONY SEMESTR!</h2>
               <p class="modal-tagline">Komplet 30 punktów ECTS w indeksie!</p>
 
@@ -259,12 +269,12 @@
                   <span id="win-time-count" class="metric-value">00:00</span>
                 </div>
                 <div class="summary-metric">
-                  <span class="metric-label">Wypite Espresso:</span>
-                  <span id="win-coffee-count" class="metric-value">0</span>
+                  <span class="metric-label">Najlepszy rekord:</span>
+                  <span id="win-best-time" class="metric-value metric-value--highlight">00:00</span>
                 </div>
                 <div class="summary-metric">
-                  <span class="metric-label">Tytuł:</span>
-                  <span class="metric-value metric-value--highlight">Mistrz Kampusu ALK ⭐</span>
+                  <span class="metric-label">Wypite Espresso:</span>
+                  <span id="win-coffee-count" class="metric-value">0</span>
                 </div>
               </div>
 

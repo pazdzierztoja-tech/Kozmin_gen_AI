@@ -662,6 +662,90 @@ body {
   border: 1px solid rgba(0, 75, 135, 0.6);
 }
 
+/* Tabela rekordów (localStorage) w menu startowym */
+.leaderboard-box {
+  background: rgba(5, 12, 28, 0.78);
+  border: 1px solid rgba(242, 169, 0, 0.55);
+  border-radius: var(--radius-md);
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.leaderboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.leaderboard-title {
+  font-family: var(--font-arcade);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: var(--alk-gold-light);
+}
+
+.leaderboard-best {
+  font-family: var(--font-arcade);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: rgba(242, 169, 0, 0.16);
+  border: 1px solid rgba(242, 169, 0, 0.45);
+  border-radius: var(--radius-sm);
+  padding: 2px 9px;
+}
+
+.leaderboard-list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.leaderboard-list--empty {
+  display: none;
+}
+
+.leaderboard-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  background: rgba(0, 34, 68, 0.55);
+  border: 1px solid rgba(0, 75, 135, 0.6);
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+  font-size: 0.73rem;
+  color: #cbd5e1;
+}
+
+.leaderboard-entry--top {
+  border-color: var(--alk-gold);
+  background: rgba(242, 169, 0, 0.12);
+}
+
+.leaderboard-rank {
+  font-family: var(--font-arcade);
+  font-weight: 700;
+  color: var(--alk-gold-light);
+}
+
+.leaderboard-time {
+  font-family: var(--font-arcade);
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.leaderboard-meta {
+  font-size: 0.68rem;
+  color: var(--alk-text-muted);
+}
+
 .legend-section {
   text-align: left;
 }
@@ -828,6 +912,24 @@ kbd {
 .victory-laurel {
   font-size: 2.8rem;
   line-height: 1;
+}
+
+.record-badge {
+  align-self: center;
+  background: linear-gradient(135deg, var(--alk-gold-light) 0%, var(--alk-gold) 100%);
+  color: #050d1a;
+  font-family: var(--font-arcade);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  padding: 4px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid #ffffff;
+  box-shadow: 0 0 18px var(--alk-gold-glow);
+}
+
+.record-badge--hidden {
+  display: none;
 }
 
 .btn--success {
@@ -1166,7 +1268,8 @@ kbd {
     grid-column: 1 / -1;
   }
 
-  .legend-grid {
+  .legend-grid,
+  .leaderboard-list {
     grid-template-columns: 1fr;
   }
 

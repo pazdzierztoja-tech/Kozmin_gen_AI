@@ -697,6 +697,9 @@
       });
 
       const data = await res.json().catch(() => ({}));
+      if (res.status === 405 || (res.status === 404 && !data?.error)) {
+        throw new Error('Hosting statyczny (np. GitHub Pages) nie uruchamia serwera Node dla Gemini — użyj przycisków pogody 1–5.');
+      }
       if (!res.ok) {
         throw new Error(data?.error || `Błąd serwera Gemini (${res.status})`);
       }

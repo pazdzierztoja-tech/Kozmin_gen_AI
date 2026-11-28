@@ -82,10 +82,11 @@ body {
   flex-direction: column;
   align-items: center;
   width: 100%;
-  max-width: 840px;
-  min-height: 100vh;
-  padding: 12px 16px;
+  max-width: 832px;
+  min-height: 100dvh;
+  padding: 8px 12px;
   margin: 0 auto;
+  overflow-x: hidden;
 }
 
 /* --------------------------------------------------------------------------
@@ -97,7 +98,7 @@ body {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
+  gap: 6px 10px;
   width: 100%;
   max-width: 800px;
   background: rgba(0, 34, 68, 0.78);
@@ -106,10 +107,11 @@ body {
   border: 2px solid var(--alk-gold);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-hud);
-  padding: 10px 14px;
-  margin-bottom: 12px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
   z-index: 10;
   position: relative;
+  overflow: hidden;
 }
 
 .hud-container::before {
@@ -176,19 +178,20 @@ body {
   flex: 1 0 100%;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
   width: 100%;
+  min-width: 0;
 }
 
 .hud-card {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
   background: rgba(10, 17, 40, 0.85);
   border: 1px solid rgba(0, 75, 135, 0.75);
   border-radius: var(--radius-sm);
-  padding: 6px 10px;
+  padding: 5px 9px;
   min-width: 0;
   box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.5);
 }
@@ -412,6 +415,167 @@ body {
   border: 1px solid #ffffff;
 }
 
+/* --- PASEK DYNAMICZNEJ AURY GEMINI I PRZEŁĄCZNIK POGODY W HUD --- */
+.hud-weather-bar {
+  order: 4;
+  flex: 1 0 100%;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  background: rgba(5, 12, 28, 0.82);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  transition: border-color 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.weather-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.weather-icon {
+  font-size: 1rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.weather-label {
+  font-family: var(--font-arcade);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: var(--alk-gold-light);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.weather-sep {
+  color: var(--alk-text-muted);
+  flex-shrink: 0;
+}
+
+.weather-effect {
+  font-size: 0.73rem;
+  color: #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.weather-effect--error {
+  color: #fca5a5;
+}
+
+.weather-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.weather-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: rgba(10, 17, 40, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+.weather-opt {
+  width: 28px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 0.88rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.68;
+  transition: transform 0.14s ease, opacity 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.weather-opt:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.1);
+  transform: translateY(-1px);
+}
+
+.weather-opt:focus-visible {
+  outline: 2px solid var(--alk-gold-light);
+  outline-offset: 1px;
+}
+
+.weather-opt.is-active {
+  opacity: 1;
+  background: rgba(242, 169, 0, 0.22);
+  border-color: var(--alk-gold);
+  box-shadow: 0 0 8px rgba(242, 169, 0, 0.35);
+}
+
+.btn-weather-gemini {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 10px;
+  background: linear-gradient(135deg, #004b87 0%, #0284c7 100%);
+  border: 1px solid var(--alk-gold);
+  border-radius: var(--radius-sm);
+  color: #ffffff;
+  font-family: var(--font-arcade);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.15s ease;
+  box-shadow: 0 2px 10px rgba(2, 132, 199, 0.35);
+}
+
+.btn-weather-gemini:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 0 12px var(--alk-gold-glow);
+  filter: brightness(1.1);
+}
+
+.btn-weather-gemini:focus-visible {
+  outline: 2px solid var(--alk-gold-light);
+  outline-offset: 1px;
+}
+
+.btn-weather-gemini:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.btn-weather-gemini.is-loading #weather-btn-icon {
+  display: inline-block;
+  animation: spin-gemini 1s linear infinite;
+}
+
+@keyframes spin-gemini {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
 /* --------------------------------------------------------------------------
    3. GŁÓWNA PLANSZA, CANVAS I KOMIKSOWY DYMEK PROFESORA
    -------------------------------------------------------------------------- */
@@ -420,12 +584,14 @@ body {
   flex-direction: column;
   align-items: center;
   width: 100%;
+  max-width: 800px;
+  min-width: 0;
 }
 
 .canvas-wrapper {
   position: relative;
-  width: 100%;
-  max-width: 800px;
+  width: min(100%, 800px, calc((100dvh - 196px) * 800 / 540));
+  max-width: 100%;
   aspect-ratio: 800 / 540;
   height: auto;
   background-color: #030712;
@@ -551,14 +717,16 @@ body {
 
 .bubble-content {
   flex: 1;
+  min-width: 0;
 }
 
 .bubble-speech {
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 600;
   color: #ffffff;
   line-height: 1.35;
   font-style: italic;
+  overflow-wrap: break-word;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
 
@@ -574,7 +742,7 @@ body {
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 16px;
+  padding: 12px;
   z-index: 100;
   transition: opacity 0.25s ease, visibility 0.25s ease;
   overflow-y: auto;
@@ -596,16 +764,18 @@ body {
   position: relative;
   margin: auto;
   width: 100%;
-  max-width: 630px;
+  max-width: 610px;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
   background: linear-gradient(180deg, #0d1e3d 0%, var(--alk-navy) 40%, var(--alk-dark-bg) 100%);
   border: 2px solid var(--alk-gold);
   border-radius: var(--radius-lg);
-  padding: 22px 26px;
+  padding: 16px 20px;
   box-shadow: var(--shadow-modal);
   text-align: center;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 9px;
   animation: modal-zoom-in 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -774,6 +944,12 @@ body {
   padding: 7px 10px;
   border-radius: var(--radius-sm);
   min-width: 0;
+}
+
+.legend-item--weather {
+  grid-column: 1 / -1;
+  border-color: #38bdf8;
+  background: rgba(2, 132, 199, 0.18);
 }
 
 .legend-item--artillery {
@@ -1285,6 +1461,28 @@ kbd {
     font-size: 1rem;
     margin-bottom: 2px;
   }
+
+  .hud-weather-bar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .weather-status {
+    flex: 1 0 100%;
+  }
+
+  .weather-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .weather-effect {
+    white-space: normal;
+  }
+
+  .canvas-wrapper {
+    width: 100%;
+  }
 }
 
 @media (pointer: coarse) and (max-width: 1024px) {
@@ -1296,12 +1494,115 @@ kbd {
 }
 
 /* --------------------------------------------------------------------------
+   6B. DYNAMICZNE MOTYWY POGODOWE GEMINI (INTERFEJS I RAMY PLANSZY)
+   -------------------------------------------------------------------------- */
+body.weather-rain {
+  background: radial-gradient(circle at 50% 15%, #1e3a5f 0%, #0b1629 65%, #030712 100%);
+}
+.game-app.weather-rain .hud-container {
+  border-color: #38bdf8;
+  background: rgba(12, 34, 62, 0.82);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), 0 0 18px rgba(56, 189, 248, 0.35);
+}
+.game-app.weather-rain .canvas-wrapper {
+  border-color: #38bdf8;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 26px rgba(56, 189, 248, 0.35);
+}
+.game-app.weather-rain .hud-weather-bar {
+  border-color: rgba(56, 189, 248, 0.75);
+  background: rgba(8, 28, 52, 0.9);
+}
+.game-app.weather-rain .weather-label {
+  color: #7dd3fc;
+}
+
+body.weather-sunny {
+  background: radial-gradient(circle at 50% 10%, #004b87 0%, #1a243d 55%, #091326 100%);
+}
+.game-app.weather-sunny .hud-container {
+  border-color: #fbbf24;
+  background: rgba(20, 44, 78, 0.78);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 22px rgba(251, 191, 36, 0.5);
+}
+.game-app.weather-sunny .canvas-wrapper {
+  border-color: #fbbf24;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.78), 0 0 28px rgba(251, 191, 36, 0.4);
+}
+.game-app.weather-sunny .hud-weather-bar {
+  border-color: rgba(251, 191, 36, 0.75);
+  background: rgba(45, 32, 8, 0.55);
+}
+.game-app.weather-sunny .weather-label {
+  color: #fde047;
+}
+
+body.weather-snow {
+  background: radial-gradient(circle at 50% 15%, #164e63 0%, #0c192c 65%, #040914 100%);
+}
+.game-app.weather-snow .hud-container {
+  border-color: #bae6fd;
+  background: rgba(12, 42, 66, 0.82);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), 0 0 20px rgba(186, 230, 253, 0.45);
+}
+.game-app.weather-snow .canvas-wrapper {
+  border-color: #bae6fd;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.82), 0 0 26px rgba(186, 230, 253, 0.4);
+}
+.game-app.weather-snow .hud-weather-bar {
+  border-color: rgba(186, 230, 253, 0.75);
+  background: rgba(14, 42, 64, 0.85);
+}
+.game-app.weather-snow .weather-label {
+  color: #e0f2fe;
+}
+
+body.weather-night {
+  background: radial-gradient(circle at 50% 15%, #1e1b4b 0%, #070b1d 65%, #02040a 100%);
+}
+.game-app.weather-night .hud-container {
+  border-color: #818cf8;
+  background: rgba(13, 16, 44, 0.88);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 20px rgba(129, 140, 248, 0.4);
+}
+.game-app.weather-night .canvas-wrapper {
+  border-color: #6366f1;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9), 0 0 28px rgba(99, 102, 241, 0.35);
+}
+.game-app.weather-night .hud-weather-bar {
+  border-color: rgba(129, 140, 248, 0.7);
+  background: rgba(15, 18, 52, 0.9);
+}
+.game-app.weather-night .weather-label {
+  color: #c7d2fe;
+}
+
+body.weather-cloudy .hud-weather-bar {
+  border-color: rgba(148, 163, 184, 0.5);
+}
+
+.game-app.weather-rain .weather-opt.is-active {
+  background: rgba(56, 189, 248, 0.24);
+  border-color: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.4);
+}
+.game-app.weather-snow .weather-opt.is-active {
+  background: rgba(186, 230, 253, 0.24);
+  border-color: #bae6fd;
+  box-shadow: 0 0 8px rgba(186, 230, 253, 0.4);
+}
+.game-app.weather-night .weather-opt.is-active {
+  background: rgba(129, 140, 248, 0.28);
+  border-color: #818cf8;
+  box-shadow: 0 0 8px rgba(129, 140, 248, 0.45);
+}
+
+/* --------------------------------------------------------------------------
    7. STOPKA
    -------------------------------------------------------------------------- */
 .game-footer {
   margin-top: auto;
-  padding: 14px 8px 6px;
+  padding: 8px 8px 4px;
   text-align: center;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   color: var(--alk-text-muted);
 }

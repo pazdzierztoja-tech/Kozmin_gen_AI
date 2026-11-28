@@ -85,6 +85,29 @@
             <span id="pause-icon">⏸️</span>
           </button>
         </div>
+
+        <!-- Pasek dynamicznej aury kampusu (Gemini + przełącznik 5 pogód) -->
+        <div id="hud-weather-bar" class="hud-weather-bar" aria-live="polite">
+          <div class="weather-status">
+            <span id="weather-icon" class="weather-icon">☁️</span>
+            <span id="weather-label" class="weather-label">Zachmurzenie</span>
+            <span class="weather-sep" aria-hidden="true">·</span>
+            <span id="weather-effect" class="weather-effect" title="Umiarkowana aura • Standardowe warunki na kampusie">Umiarkowana aura • Standardowe warunki na kampusie</span>
+          </div>
+          <div class="weather-controls">
+            <div class="weather-switcher" role="group" aria-label="Wybierz pogodę na kampusie">
+              <button class="weather-opt" type="button" data-weather="rain" aria-pressed="false" title="Deszcz (klawisz 1) — śliskie Patio ALK i narzekający profesor">🌧️</button>
+              <button class="weather-opt" type="button" data-weather="sunny" aria-pressed="false" title="Słońce (klawisz 2) — szybszy chód studenta i łagodniejszy egzaminator">☀️</button>
+              <button class="weather-opt" type="button" data-weather="snow" aria-pressed="false" title="Śnieg (klawisz 3) — prószący śnieg i zaspy wokół Budynku D">❄️</button>
+              <button class="weather-opt" type="button" data-weather="night" aria-pressed="false" title="Noc (klawisz 4) — nocne zakuwanie w Bibliotece (+stamina)">🌙</button>
+              <button class="weather-opt is-active" type="button" data-weather="cloudy" aria-pressed="true" title="Zachmurzenie (klawisz 5) — standardowe warunki na kampusie">☁️</button>
+            </div>
+            <button id="btn-weather-gemini" class="btn-weather-gemini" type="button" title="Poproś Gemini o dynamiczną zmianę pogody (klawisz G)">
+              <span id="weather-btn-icon">✨</span>
+              <span id="weather-btn-text">Gemini</span>
+            </button>
+          </div>
+        </div>
       </header>
 
       <!-- 2. GŁÓWNY KONTENER GRY Z CANVAS I DYMKIEM PROFESORA -->
@@ -182,6 +205,13 @@
                     <div class="legend-desc">
                       <strong>Egzaminator &amp; Asystent:</strong>
                       <span>Unikaj ich! Przy <strong>15 ECTS</strong> na Patio wchodzi Asystent z arkuszem poprawkowym!</span>
+                    </div>
+                  </div>
+                  <div class="legend-item legend-item--weather">
+                    <span class="legend-icon">🌦️</span>
+                    <div class="legend-desc">
+                      <strong>Dynamiczna Pogoda (✨ Gemini / klawisze <kbd>1</kbd>–<kbd>5</kbd>):</strong>
+                      <span>Przełączaj 5 stanów (Deszcz, Słońce, Śnieg przy Budynku D, Noc w Bibliotece, Zachmurzenie) lub kliknij <strong>✨ Gemini</strong> (<kbd>G</kbd>).</span>
                     </div>
                   </div>
                   <div class="legend-item legend-item--artillery">
